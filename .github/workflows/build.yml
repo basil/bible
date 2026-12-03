@@ -64,7 +64,7 @@ jobs:
           path: build/page-fill-cache/
           key: ${{ runner.os }}-page-fill-v1-valkyrie-${{ hashFiles('build/page-fill-cache/**/*.json') }}
       - run: make web
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: 26
           package-manager-cache: false
