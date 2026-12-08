@@ -105,9 +105,6 @@ EOF
 COPY build/valkyrie/ /opt/valkyrie/
 # Font assembly changes should not refetch upstream projects or Python wheels.
 COPY scripts/ /opt/scripts/
-# Fail typesetting when layout still needs another pass at the rerun limit
-# (sillsdev/ptx2pdf#1262).
-RUN /opt/venv/bin/python /opt/scripts/patch_rerun_limit.py
 RUN <<EOF
 set -eu
 # Assemble OLEBFont from Valkyrie OT where the host provided it, else from

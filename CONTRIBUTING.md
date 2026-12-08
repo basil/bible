@@ -94,10 +94,9 @@ The base image is an Ubuntu LTS tag, and its packages come from Ubuntu's live re
 When upgrading PTXprint, check the places that depend on its internals:
 
 - `config/protrusion.tex` and `config/ptxprint-mods.tex` wrap PTXprint's private macros for fonts, tables, and margin notes. The TeX tests run outside PTXprint, so only the build exercises them.
-- `scripts/patch_rerun_limit.py` makes PTXprint fail with unresolved rerun reasons at the pass cap (sillsdev/ptx2pdf#1262).
+- `src/bible/typeset.py` refuses a PDF when PTXprint's log has its warning that the layout did not converge within the `-R` passes; PTXprint itself exits with success. `tests/test_ptxprint.py` runs the pinned `run_xetex()` to check that it still logs the warning.
+- `config/changes.txt` restores the space that PTXprint's parse of every book drops between a quotation link's one reference and the agreement after it (usfmtc's canonical form unwraps an `\xt` that holds a single `\ref` and loses the space after it). `src/bible/verify.py` compares PTXprint's processed copy with what was sent word by word, so a lost space stops the build; remove the rule once usfmtc keeps the space.
 - `src/bible/fill_layout.py` runs in PTXprint's pool workers, where it takes the worker's filler (`multiprint._worker_ctx`), calls `PTXFiller.solve()` itself, and reads the layout the filler ends on: `underfills`, `parlocs`, `timedout`, `cancelled`, and the initial layout in `hooks.basestate`. PTXprint returns a status and a message alone, and leaves the pages to the caller. Where that layout leaves a page short, it calls `solve(restart=True)`, which reads the adjustments the filler saved (`view.get_adjlist`) and goes on from the first short page: the filler can take a layout it cut at a chapter for the whole book, and stop before the book's end. `tests/test_fill.py` runs the pinned `solve()`, restarted too, to check it.
-
-The image build fails if the patched lines have changed upstream. Drop the patch once PTXprint has the fix.
 
 Then look at the sample: the notes should stand beside their verses in the margin, those that would crowd it and the front matter's footnotes at the foot of the page, and the introduction’s book-name table and the abbreviations table should be intact.
 

@@ -96,8 +96,13 @@ def plain_text(text: str) -> str:
     return " ".join(MARKUP.sub("", text).split())
 
 
-def canonical_text(text: str) -> str:
-    """A text's printed characters, without its markup and spaces."""
+def canonical_words(text: str) -> list[str]:
+    """A text's printed words, without its markup."""
     text = re.sub(r"\\(" + "|".join(ESCAPED) + r")\b\s?", lambda m: ESCAPED[m[1]], text)
     # A milestone closes with \*.
-    return re.sub(r"\s+", "", re.sub(r"\\(\+?[\w-]+\*?|\*)\s?", "", text))
+    return re.sub(MARKUP.pattern + r"|\\\*", "", text).split()
+
+
+def canonical_text(text: str) -> str:
+    """A text's printed characters, without its markup and spaces."""
+    return "".join(canonical_words(text))

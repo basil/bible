@@ -12,6 +12,14 @@ def test_canonical_text_keeps_words_numbers_and_punctuation() -> None:
     assert usfm.canonical_text(text) == "1InthebeginningGod,50*."
 
 
+def test_canonical_words_part_where_a_space_is_printed() -> None:
+    # An opening marker takes one space; a closing one ends at its asterisk.
+    text = "\\v 1 In the \\add beginning\\add* God \\zbelow\\*made.\n"
+    assert usfm.canonical_words(text) == ["1", "In", "the", "beginning", "God", "made."]
+    joined = usfm.canonical_words(text.replace("\\add* God", "\\add*God"))
+    assert joined == ["1", "In", "the", "beginningGod", "made."]
+
+
 def test_plain_text_keeps_the_words_apart() -> None:
     text = "\\v 1 In the \\add beginning\\add*\n\\q1 God,  \\+it made\\+it*.\n"
     assert usfm.plain_text(text) == "1 In the beginning God, made."

@@ -4,3 +4,8 @@ sections("initial")
 "\|" > "\uE000"
 sections("default")
 "\uE000" > "|"
+# PTXprint parses every book into usfmtc's canonical form, which drops the
+# space between a quotation link's one reference and the agreement after it.
+# Restore it after the last parse.
+sections("final")
+"\\ref\*\\xta " > "\\ref* \\xta "

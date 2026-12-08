@@ -10,6 +10,10 @@ from bible import paths
 from bible.checks import require
 from bible.project import project_settings
 
+# PTXprint's warning that a layout still needed another pass at the last of
+# its -R passes.
+UNSETTLED = "Typesetting did not converge"
+
 
 def environment(base: Path) -> dict[str, str]:
     """A private home under base, so PTXprint reads and writes no user settings."""
@@ -63,18 +67,15 @@ def typeset(base: Path, project: Path) -> Path:
         )
     if result.returncode:
         print((base / "console.log").read_text(encoding="utf-8")[-6000:])
-        # The rerun-limit patch logs why a layout did not settle in -R passes.
         raise RuntimeError(
             f"PTXprint failed ({result.returncode}); "
             f"see {base}/console.log and {base}/ptxprint.log"
         )
-    # The rerun-limit patch exempts a single-pass run, of which PTXprint
-    # keeps the unsettled PDF and only says so on its console.
-    require(
-        "Maximum runs exceeded"
-        not in (base / "console.log").read_text(encoding="utf-8"),
-        f"Typesetting did not converge; see {base}/console.log",
-    )
+    # PTXprint keeps the PDF of a layout its last pass left unsettled and
+    # exits with success; its log alone says so, and why.
+    logged = (base / "ptxprint.log").read_text(encoding="utf-8").splitlines()
+    unsettled = [line for line in logged if UNSETTLED in line]
+    require(not unsettled, "\n".join([*unsettled, f"see {base}/ptxprint.log"]))
     pdfs = sorted(project.rglob("*.pdf"), key=lambda pdf: len(pdf.name))
     # A colour conversion leaves XeTeX's PDF beside the finished one, which
     # PTXprint names after it with a suffix: Bible.pdf and Bible_gray.pdf.

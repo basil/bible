@@ -29,7 +29,7 @@ from bible.project import (
 from bible.scripture import plain
 from bible.toolchain import capture as capture
 from bible.toolchain import run
-from bible.usfm import canonical_text, heading, inventory
+from bible.usfm import canonical_text, canonical_words, heading, inventory
 
 POINTS_PER_MM = 72 / 25.4
 # The pages config/front.sfm opens with, before the contents: the half-title,
@@ -93,6 +93,9 @@ MARGIN_NOTE = re.compile(
 # sets at the head of a later page instead: its reference and marker, and
 # where it is set. The note's own record keeps its verse's page.
 MARGIN_PUSH = re.compile(r"\\@marginnotepush\{([^}]*)\}\{([^}]*)\}(?:\{[^}]*\}){3}")
+# A peripheral division's identifier, which PTXprint's processed copy has as
+# USFM's default attribute: \periph Title|id="title" comes back as Title|title.
+PERIPH_ID = re.compile(r'(\\periph [^\n\\|]+\|)id="([^"\n]+)"')
 
 
 def processed_markers(markers: Mapping[str, int]) -> dict[str, int]:
@@ -122,9 +125,10 @@ def check_processed(project: Path, base: Path, ids: list[str]) -> None:
             before["chapters"] == after["chapters"],
             f"PTXprint changed chapter/verse labels: {code}",
         )
-        content = canonical_text(output)
+        # Word by word: a space lost between two words prints them as one.
+        words = canonical_words(output)
         require(
-            canonical_text(source) == content,
+            canonical_words(PERIPH_ID.sub(r"\1\2", source)) == words,
             f"PTXprint changed printable content: {code}",
         )
         markers = processed_markers(after["markers"])
@@ -136,7 +140,7 @@ def check_processed(project: Path, base: Path, ids: list[str]) -> None:
         records.append(
             {
                 "id": code,
-                "content_sha256": sha256(content.encode()),
+                "content_sha256": sha256("".join(words).encode()),
                 "chapters": after["chapters"],
                 "preserved_markers": markers,
             }

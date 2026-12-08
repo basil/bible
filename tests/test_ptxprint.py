@@ -7,21 +7,15 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from patch_rerun_limit import patch
 from ptxprint import runjob
 from ptxprint.marginnotes import tidymarginnotes
 
-
-def test_rerun_limit_patch_refuses_changed_upstream(tmp_path: Path) -> None:
-    path = tmp_path / "runjob.py"
-    path.write_text("# upstream changed\n")
-    with pytest.raises(RuntimeError, match="review the rerun-limit patch"):
-        patch(path)
+from bible import typeset
 
 
 @pytest.mark.parametrize("reason", ["margin notes", "chapter positions", "TeX log"])
 @pytest.mark.parametrize("settles", [False, True])
-def test_rerun_limit(
+def test_pass_limit_warning(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
@@ -29,7 +23,6 @@ def test_rerun_limit(
     settles: bool,
 ) -> None:
     passes = 0
-    pdfs = []
 
     def call(*args: object, **kwargs: object) -> int:
         nonlocal passes
@@ -68,7 +61,7 @@ def test_rerun_limit(
             [],
             reason == "TeX log" and (not settles or passes < 5),
         ),
-        xdvtopdf=lambda *args: pdfs.append(args),
+        xdvtopdf=lambda *args: None,
     )
     monkeypatch.setattr(runjob, "call", call)
     monkeypatch.setattr(runjob, "child_cpu_time", lambda runner: 0)
@@ -78,52 +71,11 @@ def test_rerun_limit(
         lambda *args, **kwargs: reason == "margin notes"
         and (not settles or passes < 5),
     )
-    with caplog.at_level(logging.ERROR):
+    with caplog.at_level(logging.WARNING):
         runjob.RunJob.run_xetex(job, "Bible.tex", "Bible.pdf")
     assert passes == 5
-    if settles:
-        assert job.res == 0
-        assert len(pdfs) == 1
-        assert not caplog.records
-    else:
-        assert job.res != 0, (reason, job.rerunReasons)
-        assert not pdfs
-        assert "did not converge" in caplog.text
-        assert reason in caplog.text
-
-
-@pytest.mark.parametrize("max_runs", [0, 1])
-def test_managed_single_pass(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, max_runs: int
-) -> None:
-    """Page filling and quick runs may intentionally leave changed caches."""
-    printer = SimpleNamespace(
-        incrementProgress=lambda **kwargs: None,
-        get=lambda key, default=None: default,
-        editFile_delayed=lambda *args: None,
-    )
-
-    def call(*args: object, **kwargs: object) -> int:
-        (tmp_path / "Bible.parlocs").write_text("changed")
-        return 0
-
-    job = SimpleNamespace(
-        maxRuns=max_runs,
-        tmpdir=str(tmp_path),
-        printer=printer,
-        info=SimpleNamespace(printer=printer),
-        forcedlooseness=None,
-        silent=True,
-        env={},
-        nopdf=True,
-        res=0,
-        readfile=lambda path: Path(path).read_text() if Path(path).exists() else "",
-        parselog=lambda *args, **kwargs: ([], True),
-    )
-    monkeypatch.setattr(runjob, "call", call)
-    monkeypatch.setattr(runjob, "child_cpu_time", lambda runner: 0)
-    runjob.RunJob.run_xetex(job, "Bible.tex", "Bible.pdf")
-    assert job.res == 0
+    # PTXprint keeps the PDF either way; typeset() refuses it by this warning.
+    assert (typeset.UNSETTLED in caplog.text) is not settles
 
 
 def test_margin_notes_reach_fixed_point(tmp_path: Path) -> None:

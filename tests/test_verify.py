@@ -50,10 +50,24 @@ def test_processed_output_unchanged(
     assert record["preserved_markers"] == {"f": 1, "f*": 1, "add": 1, "add*": 1}
 
 
+def test_processed_peripheral_identifier_is_the_default_attribute(
+    processed: Callable[[str], None], tmp_path: Path
+) -> None:
+    root = tmp_path / project.PROJECT_DIR
+    source = SOURCE_USFM.replace("\\c 1", '\\periph Title Page|id="title"\n\\c 1')
+    project.project_usfm(root, "GEN").write_text(source, encoding="utf-8")
+    processed(source.replace('|id="title"', "|title"))
+    with pytest.raises(CheckFailed, match="printable content"):
+        processed(source.replace('|id="title"', "|other"))
+
+
 @pytest.mark.parametrize(
     "before,after,refusal",
     [
         ("\\f + \\fr 1:1 \\ft Or, first\\f*", "", "printable content"),
+        # A lost space joins two words; one after a closing marker is printed.
+        ("the beginning", "thebeginning", "printable content"),
+        ("\\add* made", "\\add*made", "printable content"),
         ("\\add God\\add*", "God", "notes, styles or tables"),
         ("\\v 1 ", "\\v 2 ", "chapter/verse labels"),
     ],

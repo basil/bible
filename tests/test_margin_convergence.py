@@ -43,14 +43,17 @@ def test_typeset_refuses_unsettled_layout_even_with_cli_success(
         (project_dir / name).write_bytes(b"test PDF")
 
     def run(*args: object, **kwargs: object) -> subprocess.CompletedProcess[bytes]:
-        console = kwargs["stdout"]
-        assert hasattr(console, "write")
-        console.write("Maximum runs exceeded\nDone\n" if unsettled else "Done\n")
+        (tmp_path / "ptxprint.log").write_text(
+            "INFO:runjob(841) It took 5 runs to get here\n"
+            + "WARNING:runjob(847) Typesetting did not converge after 5 passes: "
+            "chapter positions\n" * unsettled,
+            encoding="utf-8",
+        )
         return subprocess.CompletedProcess([str(arg) for arg in args], 0)
 
     monkeypatch.setattr(subprocess, "run", run)
     if unsettled:
-        with pytest.raises(CheckFailed, match="Typesetting did not converge"):
+        with pytest.raises(CheckFailed, match="5 passes: chapter positions"):
             typeset.typeset(tmp_path, project_dir)
     elif finished is None:
         with pytest.raises(CheckFailed, match="Expected XeTeX's PDF"):
