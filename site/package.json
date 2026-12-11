@@ -13,7 +13,7 @@
     "eslint": "10.16.0",
     "eslint-config-prettier": "10.2.0",
     "eslint-plugin-vue": "10.13.0",
-    "jsdom": "31.1.0",
+    "jsdom": "31.2.0",
     "minisearch": "7.2.0",
     "prettier": "3.10.2",
     "typescript": "6.0.3",
