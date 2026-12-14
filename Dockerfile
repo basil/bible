@@ -72,8 +72,8 @@ ARG USFMTC_BRANCH=main
 ARG USFMTC_COMMIT=3b5681294feb2024ad8900ad9e2636d8429104ff
 # renovate: datasource=git-tags depName=ptxprint
 ARG PTXPRINT_URL=https://github.com/sillsdev/ptx2pdf.git
-ARG PTXPRINT_TAG=3.1.13
-ARG PTXPRINT_COMMIT=f76f8beb7f7236d2dfe17b9baa2954d1ac001c2e
+ARG PTXPRINT_TAG=3.1.14
+ARG PTXPRINT_COMMIT=5d2d160fac4b8db880bbeeefad964bcc7f43682b
 # Fetching and building several projects in one layer requires their directories.
 # hadolint ignore=DL3003
 RUN <<EOF
