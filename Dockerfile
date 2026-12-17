@@ -69,7 +69,7 @@ ARG UTOPIA_COMMIT=75db04f06d90e6dd3227de88b76f8bfea88f8785
 # renovate: datasource=git-refs depName=usfmtc
 ARG USFMTC_URL=https://github.com/usfm-bible/usfmtc.git
 ARG USFMTC_BRANCH=main
-ARG USFMTC_COMMIT=3b5681294feb2024ad8900ad9e2636d8429104ff
+ARG USFMTC_COMMIT=629c81c28a4bacfe38d6642158746168b8161952
 # renovate: datasource=git-tags depName=ptxprint
 ARG PTXPRINT_URL=https://github.com/sillsdev/ptx2pdf.git
 ARG PTXPRINT_TAG=3.1.14
