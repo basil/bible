@@ -25,6 +25,6 @@ services:
     volumes:
       - .:/work:z
   hadolint:
-    image: hadolint/hadolint:v2.17.0
+    image: hadolint/hadolint:v2.20.0
     pull_policy: always
     network_mode: none
